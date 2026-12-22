@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>NEXUS</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -43,9 +43,21 @@ h3 .i{width:34px;height:34px;padding:6px;margin-right:10px;border-radius:12px;co
 nav{background:linear-gradient(transparent,#03061ae6 35%);border:0}
 nav button{background:none;box-shadow:none}.c .r{margin:8px 0;gap:12px}.c .r>button{flex-shrink:0}
 nav button.on{box-shadow:none}nav button:nth-child(3){background:#08143acc;box-shadow:0 0 22px #1a6bff66}
+html,body{touch-action:pan-y}
+.brand{justify-content:center;position:relative;padding:0 48px;min-height:40px}.brand button{position:absolute;right:0;top:0;padding:8px}.brand b{font-size:20px;letter-spacing:10px;padding-left:10px}
+.first{display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 108px)}
+.first .mid h1{font-size:28px;margin:6px 0}.first .wx{font-size:15px;margin:0}.first .hero{width:min(100%,37dvh);margin:auto}.first .waves{height:60px}.first .c{margin:0;padding:12px 16px;text-align:center;font-size:14px}.first .c b{color:#6fd0ff;font-size:11px;letter-spacing:3px;display:block;margin-bottom:3px}.first .c hr{border:0;border-top:1px solid #4a7dff2e;margin:9px 0}
+.pc{position:absolute;inset:0;margin:auto;width:130px;height:130px;border-radius:50%;display:grid;place-content:center;text-align:center;background:#030a24ee;border:1.5px solid #3fb4ff;box-shadow:0 0 36px #1a8bff99;font-size:38px;font-weight:700;pointer-events:none}.pc small{font-size:12px;font-weight:400}
+nav{gap:5px;padding-left:8px;padding-right:8px;background:linear-gradient(transparent,#02040ff2 30%)}
+nav button,nav button.on{border:1px solid #4a7dff33;border-radius:18px;height:60px;padding:0;background:linear-gradient(160deg,#17245866,#070a1acc);backdrop-filter:blur(12px)}
+nav button.on{border-color:#4cc4ff;background:linear-gradient(160deg,#1757e8,#0a2a7a);color:#fff;box-shadow:0 0 18px #1a8bff99}
+nav button:nth-child(3){height:74px;border-radius:26px;border:1.5px solid #5a7dff;box-shadow:0 0 22px #3b5bff66}
+nav button:nth-child(3) .i{width:30px;height:30px}
 </style></head><body><div id=sky></div><main></main><nav></nav><dialog></dialog>
 <script>
 document.getElementById('sky').innerHTML=Array.from({length:130},(_,i)=>{const z=i%13?1+i%2:3;return `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${z}px;height:${z}px;animation-delay:-${i%30/10}s"></i>`}).join('')+'<u style="left:8%;top:14%"></u><u style="left:45%;top:52%;animation-delay:-4s"></u>';
+['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 const $=s=>document.querySelector(s),TZ='America/Sao_Paulo';
 const iso=(d=new Date)=>d.toLocaleDateString('en-CA',{timeZone:TZ});
 const at=s=>new Date(s+'T12:00:00Z'),add=(s,n)=>{const d=at(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -86,11 +98,12 @@ const nx=S.events.filter(e=>occurs(e,d)&&e.start>now.slice(0,5)).sort((a,b)=>a.s
 let left='';if(nx){const m=(a=>a[0]*60+ +a[1]),r=m(nx.start.split(':'))-m(now.split(':'));left=`${esc(nx.nome)}<br><small>${nx.start}–${nx.end||''} · em ${r/60|0}h${r%60}min</small>`}
 const V=[['O Senhor é o meu pastor; nada me faltará.','Salmos 23:1'],['Posso todas as coisas naquele que me fortalece.','Filipenses 4:13'],['Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho.','Salmos 119:105'],['Todas as vossas coisas sejam feitas com amor.','1 Coríntios 16:14']],v=V[Math.floor(at(d)/864e5)%V.length];
 const dots=Array.from({length:110},(_,i)=>{const t=i*2.4,r=525+(i*37%110);return `<circle class="dot" cx="${(644+r*Math.cos(t)).toFixed()}" cy="${(594+r*Math.sin(t)).toFixed()}" r="${1.5+i%4}" style="animation-delay:-${i%40/10}s"/>`}).join('');
-return `<div class=brand><i></i><b>NEXUS</b><i></i>${btn('cfg',ic('gear'))}</div><div class=mid><h1>${h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite'}, <span>${esc(S.name||'Rafael')}</span></h1>${ic('cal')} ${at(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).replace(/^./,c=>c.toUpperCase())}<br><small><span id=clk>${now}</span><br>${w?`<span class=wx>☁︎ ${w.t}°C • ${w.c}</span><br>Chuva ${w.r}% · Belo Horizonte · ${w.at}${navigator.onLine?'':' (pode estar desatualizado)'} · Open-Meteo`:'Clima indisponível.'}</small></div>
+return `<section class=first><div class=brand><i></i><b>NEXUS</b><i></i>${btn('cfg',ic('gear'))}</div><div class=mid><h1>${h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite'}, <span>${esc(S.name||'Rafael')}</span></h1>${ic('cal')} ${at(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).replace(/^./,c=>c.toUpperCase())}<br><small><span id=clk>${now}</span><br>${w?`<span class=wx>☁︎ ${w.t}°C • ${w.c}</span><br>Chuva ${w.r}% · Belo Horizonte · ${w.at}${navigator.onLine?'':' (pode estar desatualizado)'} · Open-Meteo`:'Clima indisponível.'}</small></div>
 <div class=hero data-a=pct><svg class=waves viewBox="0 0 400 90" preserveAspectRatio="none"><path stroke="#2f8cff" d="M0 45 q50 -32 100 0 t100 0 q50 -32 100 0 t100 0 q50 -32 100 0 t100 0 q50 -32 100 0 t100 0 q50 -32 100 0 t100 0 q50 -32 100 0 t100 0"/><path stroke="#35d6ff" d="M0 52 q50 -44 100 0 t100 0 q50 -44 100 0 t100 0 q50 -44 100 0 t100 0 q50 -44 100 0 t100 0 q50 -44 100 0 t100 0 q50 -44 100 0 t100 0"/><path stroke="#7b9dff" d="M0 40 q50 -22 100 0 t100 0 q50 -22 100 0 t100 0 q50 -22 100 0 t100 0 q50 -22 100 0 t100 0 q50 -22 100 0 t100 0 q50 -22 100 0 t100 0"/></svg><img class=logo src="icon-1254.png" alt="NEXUS" style="width:100%;display:block"><svg class="fx ${p==100&&S.party!=d?'pulse':''}" viewBox="0 0 1254 1254">${dots}<ellipse cx="641" cy="565" rx="471" ry="142" transform="rotate(149.0 641 565)" fill="none" stroke="#01030c" stroke-width="22" opacity="${.6*(1-p/100)}"/><ellipse class="arc" cx="641" cy="565" rx="471" ry="142" transform="rotate(149.0 641 565)" pathLength="100" stroke-dasharray="${p} 100" opacity="${p?1:0}"/></svg></div>
+<div class=c><b>DISCIPLINA</b>Comece pela próxima tarefa. Uma de cada vez.<hr><b>VERSÍCULO DO DIA</b>${v[0]}<br><small>${v[1]} · Almeida</small></div></section>
 ${S.tasks.length?'':card('Comece aqui','<small>Toque uma vez para carregar suas tarefas e sua rotina.</small><p>'+btn('cfg','Carregar minha rotina','on'))}
 ${card('Próxima ação',left||'<small>Nenhum compromisso restante hoje.</small>')}${card('Pendências do dia',l.filter(x=>!x.done).map(taskRow).join('')||'<small>Sem pendências.</small>')}
-${card('Metas em andamento',S.goals.filter(g=>g.estado=='Em andamento').map(g=>`${esc(g.nome)} · ${gp(g)}%`).join('<br>')||empty)}${card('Disciplina','Comece pela próxima tarefa. Uma de cada vez.')}${card('Versículo do dia',`${v[0]}<br><small>${v[1]} · Almeida</small>`)}`}
+${card('Metas em andamento',S.goals.filter(g=>g.estado=='Em andamento').map(g=>`${esc(g.nome)} · ${gp(g)}%`).join('<br>')||empty)}`}
 const gp=g=>g.alvo>0?Math.min(100,Math.round((g.feito||0)/g.alvo*100)):0;
 function list(k){return S[k].slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>card('',`<div class=r><div><b>${esc(x.nome)}</b><br><small>${[x.cat,x.estado,x.date&&br(x.date),x.minutos&&x.minutos+' min',k=='goals'&&gp(x)+'%',k=='projects'&&(x.progresso||0)+'%'].filter(Boolean).join(' · ')}</small><br><small>${esc(x.desc||x['conteúdo']||'')}</small></div>${tools(k,x)}</div>`)).join('')||card('',empty)}
 const tabs=(a,c,p)=>'<div class="r seg">'+a.map((x,i)=>btn(p+':'+i,ic({Metas:'target',Projetos:'orbit',Painel:'orbit',Semanal:'list','Mensal':'cal','Histórico':'book'}[x])+x,i==c?'on':'')).join('')+'</div>';
@@ -114,7 +127,7 @@ $('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjec
 $('#im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.tasks)||!Array.isArray(j.events))throw 0;if(!confirm('Substituir os dados atuais por este arquivo?'))return;S={...S,...j};close();D.close();render()}catch{alert('Arquivo inválido.')}}}
 document.body.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const[a,k,v]=el.dataset.a.split(':'),d=iso();
 if(a=='g'){tab=+k;sub=0}else if(a=='s')sub=+k;else if(a=='v')view=k;else if(a=='n')return form(k);else if(a=='e')return form(k,v);else if(a=='cfg')return cfg();
-else if(a=='pct'){const p=pct(items(d));return alert(p==null?'Sem tarefas hoje.':p+'% concluído hoje.')}
+else if(a=='pct'){const p=pct(items(d));$('.pc')?.remove();el.insertAdjacentHTML('beforeend',`<div class=pc>${p==null?'–':p+'%'}<small>${p==null?'Sem tarefas':'do dia concluído'}</small></div>`);setTimeout(()=>$('.pc')?.remove(),3000);return}
 else if(a=='d'){if(!confirm('Excluir? Em itens recorrentes, apaga a série.'))return;S[k]=S[k].filter(x=>x.id!=v)}
 else if(a=='t'){const l=S.log[d]??={};l[k]?delete l[k]:l[k]=new Date().toISOString()}
 else if(a=='ed')edit=!edit;else if(a=='f')filter={todas:'pendentes',pendentes:'concluídas','concluídas':'todas'}[filter];
