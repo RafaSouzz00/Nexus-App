@@ -55,6 +55,7 @@ nav button:nth-child(3){height:74px;border-radius:26px;border:1.5px solid #5a7df
 nav button:nth-child(3) .i{width:30px;height:30px}
 .fer{margin-top:8px;border-radius:99px;padding:7px 18px;font-size:14px}
 .ln{display:flex;width:100%;align-items:center;gap:16px;text-align:left;background:none;border:0;border-bottom:1px solid #4a7dff22;border-radius:0;box-shadow:none;padding:13px 2px}.ln time{color:#6fd0ff;font-weight:600;min-width:48px}.ln small{display:block}.ln span{flex:1}.ln i{font-style:normal;color:#5b6a99;font-size:20px}.menu button{display:block;width:100%;margin:8px 0;text-align:left}
+dialog .c{margin:14px 0;padding:14px}.fb{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #5b8cff33;border-radius:12px;padding:10px;background:#16224d55;flex:1}dialog .r>button{flex:1}dialog .c .r>button{border-radius:12px}
 </style></head><body><div id=sky></div><main></main><nav></nav><dialog></dialog>
 <script>
 document.getElementById('sky').innerHTML=Array.from({length:130},(_,i)=>{const z=i%13?1+i%2:3;return `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${z}px;height:${z}px;animation-delay:-${i%30/10}s"></i>`}).join('')+'<u style="left:8%;top:14%"></u><u style="left:45%;top:52%;animation-delay:-4s"></u>';
@@ -135,9 +136,28 @@ const d=iso();$('main').innerHTML=tab==0?'<h1>Metas e Projetos</h1>'+tabs(['Meta
 tab==1?'<h1>Pendências do dia</h1>'+btn('n:tasks',ic('plus')+' Tarefa')+' '+btn('ed','✎',edit?'on':'')+' '+btn('f',cap(filter))+card('',items(d).filter(x=>filter=='todas'||(filter=='concluídas')==!!x.done).sort((a,b)=>edit?0:PR.indexOf(a.prio)-PR.indexOf(b.prio)).map(taskRow).join('')||empty)+(edit?card('Todos os modelos',S.tasks.map(t=>`<div class=r><div>${esc(t.nome)}<br><small>${cap(t.freq)}</small></div>${tools('tasks',t)}</div>`).join('')):''):
 tab==2?home():tab==3?routine():report();
 if(tab==2&&pct(items(d))==100&&S.party!=d){S.party=d;save()}}
-function cfg(){const D=$('dialog');D.onclose=null;D.innerHTML=`<h3>Configurações</h3>Nome<input id=nm value="${esc(S.name)}">Cidade do clima<input id=cy value="${esc(S.city||'Belo Horizonte')}">Fuso horário<select id=tz>${[...new Set([TZ,'America/Sao_Paulo',...Intl.supportedValuesOf('timeZone')])].map(z=>`<option ${z==TZ?'selected':''}>${z}`).join('')}</select><p><small>Dados salvos somente neste aparelho. Conta e Notion ainda não estão conectados.</small></p><button id=ex>Exportar backup</button><p>Importar backup<input type=file id=im accept=".json"></p><button id=ok class=on>Fechar</button>`;D.showModal();
+const LS=['tasks','events','goals','projects','study','diary'];
+const st=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+function locals(){const m={};for(const k of LS)for(const x of S[k])m[k+':'+x.id]=x;for(const k of['log','hist'])for(const d in S[k])m[k+':'+d]=S[k][d];return m}
+function put(key,v){const[k,...r]=key.split(':'),id=r.join(':');if(LS.includes(k)){const i=S[k].findIndex(x=>x.id==id);if(v===undefined){if(i>=0)S[k].splice(i,1)}else i<0?S[k].push(v):S[k][i]=v}else if(k=='log'||k=='hist'){v===undefined?delete S[k][id]:S[k][id]=v}}
+let busy=false;
+async function sync(manual){const n=S.nx;if(!n?.url||!n.key||busy)return;if(!navigator.onLine){n.err='Sem internet';return}busy=true;
+try{const call=async(q,o={})=>{const r=await fetch(n.url+q,{...o,headers:{Authorization:'Bearer '+n.key,'Content-Type':'application/json'}}),j=await r.json();if(!r.ok)throw Error(j.error);return j};
+let R={},c='';do{const j=await call(c?'?cursor='+c:'');for(const x of j.items)R[x.key]=x;c=j.next}while(c);
+const L=locals(),B=S.base||={},out=[];
+for(const key of new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)])){const l=L[key]===undefined?undefined:st(L[key]),r=R[key]?st(R[key].data):undefined,b=B[key];
+if(l===r){l===undefined?delete B[key]:B[key]=l;continue}
+let pull;if(l===b)pull=true;else if(r===b)pull=false;else if(!manual)continue;else pull=confirm(`Conflito em “${L[key]?.nome||R[key]?.data.nome||key}”. OK usa o Notion; Cancelar usa este aparelho.`);
+if(pull&&r===undefined){if(!manual)continue;pull=confirm(`“${L[key]?.nome||key}” foi removido no Notion. Apagar aqui também?`)}
+if(pull){put(key,R[key]?.data);r===undefined?delete B[key]:B[key]=r}else out.push(l===undefined?{key,del:1,page:R[key]?.page}:{key,data:L[key],page:R[key]?.page})}
+n.pend=out.length;for(let i=0;i<out.length;i+=12){const part=out.slice(i,i+12);await call('',{method:'POST',body:JSON.stringify({items:part})});for(const x of part)x.del?delete B[x.key]:B[x.key]=st(x.data);n.pend-=part.length;save()}
+n.last=new Date().toLocaleString('pt-BR');n.err=''}catch(e){n.err=e.message||'Falha'}busy=false;save();render()}
+addEventListener('online',()=>sync());
+function cfg(){const D=$('dialog');D.onclose=null;D.innerHTML=`<h3>Configurações</h3>Nome<input id=nm value="${esc(S.name)}">Cidade do clima<input id=cy value="${esc(S.city||'Belo Horizonte')}">Fuso horário<select id=tz>${[...new Set([TZ,'America/Sao_Paulo',...Intl.supportedValuesOf('timeZone')])].map(z=>`<option ${z==TZ?'selected':''}>${z}`).join('')}</select><div class=c><h3>${ic('book')}Backup</h3><div class=r><button id=ex>${ic('up')} Exportar</button><label class=fb>${ic('list')} Importar<input type=file id=im accept=".json" hidden></label></div></div>
+<div class=c><h3>${ic('orbit')}Notion</h3><small>${S.nx?.err?'Erro: '+esc(S.nx.err):S.nx?.last?'Sincronizado em '+S.nx.last:'Não conectado'}${S.nx?.pend?' · '+S.nx.pend+' pendentes':''}</small><input id=nu placeholder="Endereço do Worker" value="${esc(S.nx?.url)}"><input id=nk type=password placeholder="Senha de sincronização" value="${esc(S.nx?.key)}"><button id=sy class=on>Sincronizar agora</button></div><button id=ok class=on>Fechar</button>`;D.open||D.showModal();
 $('#ok').onclick=async()=>{S.name=$('#nm').value;S.tz=TZ=$('#tz').value;const c=$('#cy').value.trim();if(c&&c!=(S.city||'Belo Horizonte')){try{const g=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name='+encodeURIComponent(c))).json()).results[0];Object.assign(S,{city:g.name,lat:g.latitude,lon:g.longitude,weather:null})}catch{alert('Cidade não encontrada ou sem conexão. Mantive a anterior.')}}save();D.close();render();weather()};
-$('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='nexus-backup-'+iso()+'.json';a.click()};
+$('#sy').onclick=async()=>{const u=$('#nu').value.trim().replace(/\/$/,''),k=$('#nk').value.trim();if(!u.startsWith('https://')||!k)return alert('Preencha o endereço https do Worker e a senha.');S.nx={...S.nx,url:u,key:k};save();$('#sy').textContent='Sincronizando…';await sync(true);cfg()};
+$('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,nx:undefined,base:undefined})],{type:'application/json'}));a.download='nexus-backup-'+iso()+'.json';a.click()};
 $('#im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.tasks)||!Array.isArray(j.events))throw 0;if(!confirm('Substituir os dados atuais por este arquivo?'))return;S={...S,...j};close();D.close();render()}catch{alert('Arquivo inválido.')}}}
 document.addEventListener('change',e=>{if(e.target.id=='hd')hd=e.target.value;else if(e.target.id=='hc')hc=e.target.value;else return;render()});
 document.body.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const[a,k,v,q]=el.dataset.a.split(':'),d=iso(),D=$('dialog');
@@ -162,7 +182,7 @@ for(const t of S.tasks)if(['Faxina completa','Lavar o quintal'].includes(t.nome)
 if(!S.v9){const U='S1,T2,Q3,Q4,S5';[['Inglês','08:00','08:30',U],['Estudo geral','08:30','09:30',U],['Teoria musical','10:00','11:00',U],['Lazer e descanso','13:00','14:00',U],['Teclado','14:00','16:00',U],['Momento com o cachorro','16:30','17:00',U],['Projetos pessoais','17:15','18:00','T2,S5'],['Leitura de Hábitos Atômicos','21:30','22:00',U],['Planejamento semanal','14:00','14:15','D0']].forEach(([nome,start,end,days],i)=>{const id='n'+i;if(!S.events.some(y=>y.id==id))S.events.push({id,nome,start,end,days,date:iso(),freq:'dias',local:'',ferias:1})});S.v9=1}
 if(!S.v11){const P={Alta:['Devocional','Estudo geral 1 h','Teoria musical 1 h','Teclado 1 h','Atividade física ou recuperação','Preparar duas músicas da célula','Ler Hábitos Atômicos','Enviar resumo ao JARVIS'],Média:['Inglês 30 min','Higiene bucal','Momento com o cachorro','Momento com Bruce','Projetos pessoais','Organizar o quarto','Varrer a casa','Revisar projetos pessoais','Aprender algo novo'],Baixa:['Beber água','Lavar a vasilha','Esvaziar os lixos','Consultar resumo semanal','Faxina completa','Lavar o quintal']};
 for(const t of S.tasks){if(t.nome=='Teclado 2 h ou mais')t.nome='Teclado 1 h';for(const p in P)if(P[p].includes(t.nome))t.prio=p}const k=S.events.find(e=>e.id=='n4');if(k)k.end='15:00';S.v11=1}
-close();render();weather();
+close();render();weather();sync();
 setInterval(()=>{if(S.last!=iso()){close();render()}const c=$('#clk');if(c)c.textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:TZ})},1000);
 navigator.serviceWorker?.register('sw.js')}catch{$('main').textContent='Não foi possível abrir o armazenamento local.'}})();
 </script></body></html>
